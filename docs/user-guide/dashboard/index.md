@@ -374,9 +374,9 @@ are an admin, that is why.
 ### Installing it on a phone or tablet
 
 There is also an **Olano app**, on
-[Google Play](https://play.google.com/store/apps/details?id=ai.olano.app) for
-Android now and coming soon for iOS: chats, Cortex and an inbox of approvals
-and alerts, built for the phone, with notifications; see
+[Google Play](https://play.google.com/store/apps/details?id=ai.olano.app) and
+the [App Store](https://apps.apple.com/app/olano/id6851708780): chats, Cortex and
+an inbox of approvals and alerts, built for the phone, with notifications; see
 [The mobile app](../feature-guides/mobile-app.md). Everything below is about
 the browser version, which needs no store at all.
 

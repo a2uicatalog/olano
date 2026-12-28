@@ -783,9 +783,9 @@ are an admin, that is why.
 #### Installing it on a phone or tablet
 
 There is also an **Olano app**, on
-[Google Play](https://play.google.com/store/apps/details?id=ai.olano.app) for
-Android now and coming soon for iOS: chats, Cortex and an inbox of approvals
-and alerts, built for the phone, with notifications; see
+[Google Play](https://play.google.com/store/apps/details?id=ai.olano.app) and
+the [App Store](https://apps.apple.com/app/olano/id6851708780): chats, Cortex and
+an inbox of approvals and alerts, built for the phone, with notifications; see
 [The mobile app](#the-mobile-app). Everything below is about
 the browser version, which needs no store at all.
 
@@ -7155,8 +7155,9 @@ The Olano app puts your agents on your phone: conversations with them, what
 Cortex is working on, the approvals and alerts waiting for you, and
 notifications when an agent needs you. The Android app is on
 [Google Play](https://play.google.com/store/apps/details?id=ai.olano.app);
-the iOS app, for iPhone, iPad and Apple silicon Macs, is coming soon. Anyone
-can use the app with their own self-hosted deployment, as long as it has an
+the iPhone and iPad app is on the
+[App Store](https://apps.apple.com/app/olano/id6851708780) and needs iOS or
+iPadOS 17 or later. Anyone can use the app with their own self-hosted deployment, as long as it has an
 `https://` address the phone can reach.
 
 The app is built for the phone: a tab bar along the bottom, a back button and
