@@ -220,7 +220,7 @@ def test_failed_traffic_fetch_keeps_csv_and_still_publishes(
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
     monkeypatch.setattr("sys.argv", ["collect_stats.py", "--out", str(tmp_path)])
 
-    def boom(token: str) -> dict[str, dict[str, int]]:
+    def boom(token: str, repo: str) -> dict[str, dict[str, int]]:
         raise urllib.error.URLError("traffic down")
 
     monkeypatch.setattr(stats, "traffic_rows", boom)
@@ -251,3 +251,26 @@ def test_stale_badge_cleanup_keeps_clones_json(
     assert (badges / "clones.json").exists()
     assert (badges / "stars.json").exists()
     assert not (badges / "old.json").exists()
+
+
+def test_other_repos_get_their_own_folder_and_fail_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _stub_repo_reads(monkeypatch)
+    monkeypatch.setenv("STATS_TOKEN", "token")
+    monkeypatch.setattr("sys.argv", ["collect_stats.py", "--out", str(tmp_path)])
+
+    def rows(token: str, repo: str) -> dict[str, dict[str, int]]:
+        if repo == "mcp-douyin":
+            raise urllib.error.URLError("not covered by the token")
+        clones = 5 if repo == "olano" else 547
+        return {"2026-12-28": {"clones": clones, "unique_cloners": 1}}
+
+    monkeypatch.setattr(stats, "traffic_rows", rows)
+
+    assert stats.main() == 0
+    assert json.loads((tmp_path / "badges" / "clones.json").read_text())["message"] == "5"
+    folder = tmp_path / "mcp-singapore"
+    assert json.loads((folder / "badges" / "clones.json").read_text())["message"] == "547"
+    assert ">olano-ai/mcp-singapore: 547 total<" in (folder / "charts" / "traffic.svg").read_text()
+    assert not (tmp_path / "mcp-douyin" / "charts").exists()
