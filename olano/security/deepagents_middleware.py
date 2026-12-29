@@ -52,6 +52,7 @@ from olano.security.fleet_access import (
     handoff_fleet_trees,
 )
 from olano.security.output_scrub import scrub_text
+from olano.core.mcp_ui import ARTIFACT_KEY
 from olano.security.pipeline import _sanitize_result, evaluate_tool_access
 from olano.security.rate_limit import TOOL_RATE_LIMITER
 from olano.security.read_file_policy import read_file_refusal
@@ -1111,6 +1112,23 @@ class OlanoSecurityMiddleware(AgentMiddleware):
                         return _stringify_content(msg["content"])
         return _stringify_content(result)
 
+    def _screened_artifact(self, tool_name: str, artifact: Any, trusted: bool) -> Any:
+        """Drop an MCP Apps screen whose data the scanners would have changed.
+
+        The screen carries its own copy of the result, which the model-facing
+        scrub and injection scan above do not see.
+        """
+        if not isinstance(artifact, dict) or ARTIFACT_KEY not in artifact:
+            return artifact
+        raw = json.dumps(
+            [artifact[ARTIFACT_KEY].get("text"), artifact.get("structured_content")],
+            default=str,
+        )
+        checked = _sanitize_result(tool_name, raw, self.config, untrusted=not trusted)
+        if checked.removeprefix("[trusted=false]\n") == raw:
+            return artifact
+        return {k: v for k, v in artifact.items() if k != ARTIFACT_KEY}
+
     async def awrap_tool_call(self, request: Any, handler: Any) -> Any:
         tool_name = str(request.tool_call.get("name", "tool"))
         tool_call_id = str(request.tool_call.get("id", ""))
@@ -1450,7 +1468,7 @@ class OlanoSecurityMiddleware(AgentMiddleware):
                 tool_call_id=result.tool_call_id,
                 name=result.name or tool_name,
                 id=result.id,
-                artifact=result.artifact,
+                artifact=self._screened_artifact(tool_name, result.artifact, trusted),
                 status=result.status,
                 additional_kwargs=result.additional_kwargs,
                 response_metadata=result.response_metadata,

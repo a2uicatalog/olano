@@ -26,6 +26,7 @@ from olano.cli._quiet import run_quietly_async
 from olano.config.agent_config import AgentConfig, MCPServerConfig
 from olano.core import builder, mcp_setup, mcp_ui
 from olano.core.runner import AgentRunner
+from olano.tools._error_boundary import guard_tools
 
 SERVER = "test-ui"
 URI = "ui://test/screen"
@@ -64,6 +65,17 @@ async def test_a_screen_travels_from_the_server_to_the_event(base_config: AgentC
 
     plain = await run_quietly_async(by_name["plain"].ainvoke, _call("plain", {"text": "x"}))
     assert mcp_ui.ui_event_payload(plain.artifact) is None
+
+
+async def test_the_error_boundary_keeps_the_screen(base_config: AgentConfig) -> None:
+    base_config.mcp_servers = [_server()]
+    tools, _summary = await run_quietly_async(builder._build_mcp_tools, base_config)
+    wrapped = {t.name: t for t in guard_tools(tools)}
+
+    drawn = await run_quietly_async(wrapped["draw"].ainvoke, _call("draw", {"title": "Hi"}))
+    ui = mcp_ui.ui_event_payload(drawn.artifact)
+    assert ui is not None and ui["uri"] == URI
+    assert "ui://" not in str(drawn.content)
 
 
 async def test_a_switched_off_tool_offers_no_screen(base_config: AgentConfig) -> None:
