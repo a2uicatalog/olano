@@ -101,6 +101,10 @@ def test_sandboxed_run_host_branch_never_shows_the_vault_key(monkeypatch):
     from olano.tools._sandbox_exec import sandbox_active_for_current_agent, sandboxed_run
     from olano.tools.talk_to import current_agent
 
+    # The deployment token set below reads as managed evidence, which refuses
+    # the host lane; without this the test passed only inside the resolver's
+    # 2 s memo of an earlier test's open posture.
+    monkeypatch.setattr("olano.tools._sandbox_exec._host_execution_forbidden", lambda: False)
     monkeypatch.setenv("LIONCLAW_VAULT_KEY", "vault-master-key-must-not-leak")
     monkeypatch.setenv("LIONCLAW_DEPLOYMENT_TOKEN", "olano_dep_must_not_leak")
     monkeypatch.setenv("SHELL_ENV_SCRUB_CANARY", "still-here")

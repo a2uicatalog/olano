@@ -10,10 +10,13 @@ must not wipe recorded days.
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import importlib.util
 import json
+import re
 import urllib.error
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 
@@ -40,6 +43,10 @@ stats = _load()
 
 def _write_traffic(path: Path, body: str = SAMPLE_CSV) -> None:
     path.write_text(body)
+
+
+def _without_font(svg: str) -> str:
+    return re.sub(r"base64,[^)]*", "", svg)
 
 
 def test_clones_total_sums_clone_events_not_unique_cloners(tmp_path: Path) -> None:
@@ -112,24 +119,43 @@ def test_publish_writes_clones_badge_and_cumulative_charts(tmp_path: Path) -> No
     assert "install" not in dumped
     assert "user" not in dumped
 
-    light = (tmp_path / "charts" / "traffic.svg").read_text()
-    dark = (tmp_path / "charts" / "traffic-dark.svg").read_text()
-    for svg in (light, dark):
-        assert "Cumulative clones" in svg
-        assert "Cumulative page views" in svg
-        assert "Running totals since 15 Dec 2026" in svg
-        assert "first recorded day" in svg
-        assert "355" in svg
-        assert "16" in svg
-        assert "unique cloners" not in svg.lower()
-        assert "unique visitors" not in svg.lower()
-        assert "116" not in svg  # summed unique cloners
-        assert "<function" not in svg
-    assert "#15151a" in dark
-    assert "#ffffff" in light
-    assert "#ff6a3d" in light and "#ff6a3d" in dark
-    assert 'fill="#f7f7f8"' in light
-    assert 'fill="#1c1c22"' in dark
+    svg = (tmp_path / "charts" / "traffic.svg").read_text()
+    ElementTree.fromstring(svg)
+    assert "olano-ai/olano: 355 from 2026-12-15 to 2026-12-17" in svg
+    assert ">olano-ai/olano: 355 total<" in svg
+    assert "views" not in _without_font(svg).lower()
+    assert ">Dec 15<" in svg and ">Dec 17<" in svg
+    assert "116" not in _without_font(svg)  # summed unique cloners
+    assert "data:font/woff2;base64," in svg  # an <img> SVG cannot fetch a font
+
+
+def test_publish_removes_the_retired_dark_chart(tmp_path: Path) -> None:
+    _write_traffic(tmp_path / "traffic.csv")
+    (tmp_path / "charts").mkdir()
+    (tmp_path / "charts" / "traffic-dark.svg").write_text("<svg/>")
+    stats.publish_traffic_outputs(tmp_path)
+    assert [p.name for p in (tmp_path / "charts").iterdir()] == ["traffic.svg"]
+
+
+def test_chart_line_never_falls_between_days() -> None:
+    points = [(0.0, 90.0), (10.0, 80.0), (20.0, 80.0), (30.0, 5.0), (40.0, 4.0)]
+    path = stats._smooth_path(points)
+    ys = [float(pair.split(",")[1]) for pair in re.findall(r"[\d.]+,[\d.]+", path)]
+    assert ys == sorted(ys, reverse=True)
+
+
+@pytest.mark.parametrize("peak", [1, 7, 9, 248, 1524, 98_765])
+def test_y_axis_has_a_readable_number_of_ticks(peak: int) -> None:
+    assert 1 <= peak // stats._tick_step(peak) <= 8
+
+
+@pytest.mark.parametrize("span", [0, 1, 13, 90, 400, 3000])
+def test_x_axis_labels_the_last_day_and_stays_uncrowded(span: int) -> None:
+    first = dt.date(2026, 12, 15)
+    last = first + dt.timedelta(days=span)
+    ticks = stats._x_ticks(first, last)
+    assert ticks[-1][0] == last
+    assert 1 <= len(ticks) <= 7
 
 
 def test_publish_keeps_existing_outputs_when_traffic_csv_is_missing(tmp_path: Path) -> None:
@@ -139,13 +165,11 @@ def test_publish_keeps_existing_outputs_when_traffic_csv_is_missing(tmp_path: Pa
     charts.mkdir()
     (badges / "clones.json").write_text('{"label": "clones", "message": "9"}\n')
     (charts / "traffic.svg").write_text("<svg>kept</svg>\n")
-    (charts / "traffic-dark.svg").write_text("<svg>kept-dark</svg>\n")
 
     stats.publish_traffic_outputs(tmp_path)
 
     assert json.loads((badges / "clones.json").read_text())["message"] == "9"
     assert (charts / "traffic.svg").read_text() == "<svg>kept</svg>\n"
-    assert (charts / "traffic-dark.svg").read_text() == "<svg>kept-dark</svg>\n"
 
 
 def _stub_repo_reads(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -183,7 +207,7 @@ def test_missing_stats_token_still_publishes_from_stored_traffic(
     assert badge["label"] == "clones"
     assert badge["message"] == "355"
     assert (tmp_path / "charts" / "traffic.svg").exists()
-    assert "Cumulative clones" in (tmp_path / "charts" / "traffic.svg").read_text()
+    assert "olano-ai/olano: 355 from" in (tmp_path / "charts" / "traffic.svg").read_text()
 
 
 def test_failed_traffic_fetch_keeps_csv_and_still_publishes(
@@ -209,7 +233,7 @@ def test_failed_traffic_fetch_keeps_csv_and_still_publishes(
     badge = json.loads((tmp_path / "badges" / "clones.json").read_text())
     assert badge["message"] == "355"
     chart = (tmp_path / "charts" / "traffic.svg").read_text()
-    assert "Running totals since 15 Dec 2026" in chart
+    assert "olano-ai/olano: 355 from 2026-12-15" in chart
 
 
 def test_stale_badge_cleanup_keeps_clones_json(
