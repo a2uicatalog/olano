@@ -48,7 +48,15 @@ from pathlib import Path
 OWNER = "olano-ai"
 REPOS = ("olano", "skills", "olano-agents")
 # Public repositories whose READMEs show a clones badge and chart from this branch.
-OTHER_REPOS = ("mcp-singapore", "mcp-douyin", "athena", "sales-studio")
+OTHER_REPOS = (
+    "mcp-singapore",
+    "mcp-douyin",
+    "athena",
+    "sales-studio",
+    "skills",
+    "olano-agents",
+    "examples",
+)
 BADGES = ("stars.json", "clones.json")
 TRAFFIC_FIELDS = ("views", "unique_visitors", "clones", "unique_cloners")
 CHART = "charts/traffic.svg"
@@ -73,9 +81,10 @@ Written once a day by `.github/workflows/stats.yml` on `main`
 - `badges/*.json`: shields.io endpoint badges used by the README on `main`.
   `clones.json` is the running total of clone events in `traffic.csv`.
 - `charts/traffic.svg`: cumulative clones since the first day recorded in `traffic.csv`.
-- `mcp-singapore/`, `mcp-douyin/`, `athena/`, `sales-studio/`: the same
-  `traffic.csv`, clones badge and clones chart for those repositories, used by
-  their READMEs. STATS_TOKEN must cover them too.
+- `mcp-singapore/`, `mcp-douyin/`, `athena/`, `sales-studio/`, `skills/`,
+  `olano-agents/`, `examples/`: the same `traffic.csv`, clones badge and clones
+  chart for those repositories, used by their READMEs. STATS_TOKEN must cover
+  them too.
 """
 
 
