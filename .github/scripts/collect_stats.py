@@ -18,6 +18,9 @@ script writes it down:
                        recorded in traffic.csv since its first day
   charts/traffic.svg   cumulative clones, drawn to match the
                        star-history.com chart the README shows above it
+  <repo>/...           the same traffic.csv, badges/clones.json and
+                       charts/traffic.svg for each repository in OTHER_REPOS,
+                       used by that repository's own README
 
 Container image downloads are deliberately not recorded: the managed fleet's
 own update pulls dominate them, so they say nothing about adoption.
@@ -44,6 +47,8 @@ from pathlib import Path
 
 OWNER = "olano-ai"
 REPOS = ("olano", "skills", "olano-agents")
+# Public repositories whose READMEs show a clones badge and chart from this branch.
+OTHER_REPOS = ("mcp-singapore", "mcp-douyin")
 BADGES = ("stars.json", "clones.json")
 TRAFFIC_FIELDS = ("views", "unique_visitors", "clones", "unique_cloners")
 CHART = "charts/traffic.svg"
@@ -68,6 +73,9 @@ Written once a day by `.github/workflows/stats.yml` on `main`
 - `badges/*.json`: shields.io endpoint badges used by the README on `main`.
   `clones.json` is the running total of clone events in `traffic.csv`.
 - `charts/traffic.svg`: cumulative clones since the first day recorded in `traffic.csv`.
+- `mcp-singapore/`, `mcp-douyin/`: the same `traffic.csv`, clones badge and
+  clones chart for those repositories, used by their READMEs. STATS_TOKEN must
+  cover them too.
 """
 
 
@@ -124,11 +132,11 @@ def release_downloads(token: str | None) -> int | None:
         return None
 
 
-def traffic_rows(token: str) -> dict[str, dict[str, int]]:
+def traffic_rows(token: str, repo: str) -> dict[str, dict[str, int]]:
     """Per-day views and clones for the last 14 days, keyed by date."""
     rows: dict[str, dict[str, int]] = {}
-    views = _api(f"/repos/{OWNER}/olano/traffic/views", token)
-    clones = _api(f"/repos/{OWNER}/olano/traffic/clones", token)
+    views = _api(f"/repos/{OWNER}/{repo}/traffic/views", token)
+    clones = _api(f"/repos/{OWNER}/{repo}/traffic/clones", token)
     assert isinstance(views, dict) and isinstance(clones, dict)
     for day in views.get("views", []):
         row = rows.setdefault(day["timestamp"][:10], {})
@@ -139,6 +147,27 @@ def traffic_rows(token: str) -> dict[str, dict[str, int]]:
         row["clones"] = int(day["count"])
         row["unique_cloners"] = int(day["uniques"])
     return rows
+
+
+def record_traffic(folder: Path, token: str, repo: str) -> None:
+    """Merge one repository's last 14 days into its traffic.csv.
+
+    A failure is a warning, so one repository never costs another its day.
+    """
+    try:
+        days = traffic_rows(token, repo)
+    except (urllib.error.URLError, KeyError, ValueError, AssertionError) as exc:
+        _warn(
+            f"{repo}: traffic unavailable ({exc}); "
+            f"check that STATS_TOKEN can read Administration on {OWNER}/{repo}"
+        )
+        return
+    folder.mkdir(parents=True, exist_ok=True)
+    merge_daily(
+        folder / "traffic.csv",
+        {date: {"date": date, **values} for date, values in days.items()},
+        list(TRAFFIC_FIELDS),
+    )
 
 
 def compact(number: int) -> str:
@@ -304,7 +333,7 @@ def _smooth_path(points: list[tuple[float, float]]) -> str:
     return path
 
 
-def _chart_body(series: list[tuple[str, int]]) -> str:
+def _chart_body(series: list[tuple[str, int]], repo: str) -> str:
     """One chart in the style of the star-history.com chart above it in the README."""
     left, right, plot_top, plot_bottom = 100, CHART_W - 48, 62, CHART_H - 76
     plot_w, plot_h = right - left, plot_bottom - plot_top
@@ -353,9 +382,9 @@ def _chart_body(series: list[tuple[str, int]]) -> str:
             f'<path d="{_smooth_path(points)}" fill="none" stroke="{CLONES_COLOR}" stroke-width="3.5" '
             f'stroke-linecap="round" stroke-linejoin="round"/>'
         )
-    legend = f"olano-ai/olano: {total:,} total"
+    legend = f"{OWNER}/{repo}: {total:,} total"
     parts += [
-        f'<rect x="{left + 10}" y="{plot_top + 4}" width="{54 + 7.4 * len(legend):.0f}" '
+        f'<rect x="{left + 10}" y="{plot_top + 4}" width="{54 + 7.7 * len(legend):.0f}" '
         f'height="38" rx="6" fill="{PAPER}" stroke="{INK}" stroke-width="2"/>',
         f'<rect x="{left + 22}" y="{plot_top + 18}" width="10" height="10" rx="2" fill="{CLONES_COLOR}"/>',
         f'<text x="{left + 42}" y="{plot_top + 30}">{legend}</text>',
@@ -363,7 +392,7 @@ def _chart_body(series: list[tuple[str, int]]) -> str:
     return "\n  ".join(parts)
 
 
-def render_clones_chart(days: list[dict[str, object]]) -> str | None:
+def render_clones_chart(days: list[dict[str, object]], repo: str) -> str | None:
     """Static SVG of the running total of clones."""
     series = cumulative_series(days, "clones")
     if not series:
@@ -372,17 +401,17 @@ def render_clones_chart(days: list[dict[str, object]]) -> str | None:
     # An SVG shown through <img> cannot load a font by URL, so it carries its own.
     font = base64.b64encode(CHART_FONT.read_bytes()).decode()
     return f"""<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="{CHART_W}" height="{CHART_H}" viewBox="0 0 {CHART_W} {CHART_H}" role="img" aria-label="Total clones of olano-ai/olano: {summary}">
+<svg xmlns="http://www.w3.org/2000/svg" width="{CHART_W}" height="{CHART_H}" viewBox="0 0 {CHART_W} {CHART_H}" role="img" aria-label="Total clones of {OWNER}/{repo}: {summary}">
   <style>@font-face{{font-family:"Patrick Hand";src:url(data:font/woff2;base64,{font}) format("woff2")}}</style>
   <rect width="{CHART_W}" height="{CHART_H}" fill="{PAPER}"/>
   <g font-family="'Patrick Hand', 'Comic Sans MS', cursive" font-size="21" fill="{INK}">
-  {_chart_body(series)}
+  {_chart_body(series, repo)}
   </g>
 </svg>
 """
 
 
-def publish_traffic_outputs(out: Path) -> None:
+def publish_traffic_outputs(out: Path, repo: str = "olano") -> None:
     """Write the clones badge and cumulative chart from stored traffic.csv.
 
     A missing or empty file leaves yesterday's badge and chart in place.
@@ -398,7 +427,7 @@ def publish_traffic_outputs(out: Path) -> None:
         color="ff6a3d",
         label_color="15151a",
     )
-    chart = render_clones_chart(days)
+    chart = render_clones_chart(days, repo)
     if chart is None:
         return
     path = out / CHART
@@ -430,16 +459,11 @@ def main() -> int:
     fields = list(row)
     merge_daily(out / "history.csv", {today: row}, fields)
 
+    # olano keeps the top level of the branch; every other repository has a folder.
+    traffic_dirs = {"olano": out} | {repo: out / repo for repo in OTHER_REPOS}
     if traffic_token:
-        try:
-            days = traffic_rows(traffic_token)
-            merge_daily(
-                out / "traffic.csv",
-                {date: {"date": date, **values} for date, values in days.items()},
-                list(TRAFFIC_FIELDS),
-            )
-        except (urllib.error.URLError, KeyError, ValueError, AssertionError) as exc:
-            _warn(f"traffic unavailable ({exc}); check that STATS_TOKEN can read Administration")
+        for repo, folder in traffic_dirs.items():
+            record_traffic(folder, traffic_token, repo)
     else:
         print("STATS_TOKEN not set: skipping views and clones.")
 
@@ -449,7 +473,8 @@ def main() -> int:
         if stale.name not in BADGES:
             stale.unlink()  # a badge this script no longer writes
     write_badge(out / "badges" / "stars.json", "stars", row["stars_total"], "github")  # type: ignore[arg-type]
-    publish_traffic_outputs(out)
+    for repo, folder in traffic_dirs.items():
+        publish_traffic_outputs(folder, repo)
 
     print(json.dumps(row, indent=2))
     return 0

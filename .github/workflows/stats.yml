@@ -16,8 +16,9 @@ name: Repository stats
 # Views and clones: GitHub keeps them for 14 days and serves them only to a
 # token that can read the repository's administration settings, which
 # GITHUB_TOKEN cannot. To record them, add a fine-grained personal access token
-# as the repository secret STATS_TOKEN, scoped to olano-ai/olano with
-# "Administration: Read-only". Without it those two columns are skipped and
+# as the repository secret STATS_TOKEN, scoped to olano-ai/olano and the
+# repositories in the script's OTHER_REPOS, with "Administration: Read-only".
+# A repository the token does not cover is skipped with a warning. Without it those two columns are skipped and
 # everything else still runs. The clones badge and traffic chart are rebuilt
 # from the traffic.csv already stored, so a missing token or a failed fetch
 # never wipes the recorded history.
