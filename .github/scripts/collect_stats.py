@@ -16,9 +16,8 @@ script writes it down:
   badges/stars.json    shields.io endpoint badge: stars across the repositories
   badges/clones.json   shields.io endpoint badge: clone events of olano-ai/olano
                        recorded in traffic.csv since its first day
-  charts/traffic.svg   cumulative clones and page views (light GitHub theme)
-  charts/traffic-dark.svg
-                       the same chart for GitHub's dark theme
+  charts/traffic.svg   cumulative clones and page views, drawn to match the
+                       star-history.com chart the README shows above it
 
 Container image downloads are deliberately not recorded: the managed fleet's
 own update pulls dominate them, so they say nothing about adoption.
@@ -32,8 +31,10 @@ Standard library only, so the workflow needs no install step.
 from __future__ import annotations
 
 import argparse
+import base64
 import csv
 import datetime as dt
+import itertools
 import json
 import os
 import sys
@@ -45,8 +46,11 @@ OWNER = "olano-ai"
 REPOS = ("olano", "skills", "olano-agents")
 BADGES = ("stars.json", "clones.json")
 TRAFFIC_FIELDS = ("views", "unique_visitors", "clones", "unique_cloners")
-CHART_LIGHT = "charts/traffic.svg"
-CHART_DARK = "charts/traffic-dark.svg"
+CHART = "charts/traffic.svg"
+CHART_FONT = Path(__file__).parent / "fonts" / "PatrickHand-latin.woff2"  # OFL, licence beside it
+CHART_W, CHART_H = 800, 533  # the size of the star-history.com chart
+PAPER, INK = "#ffffff", "#15151a"
+CLONES_COLOR, VIEWS_COLOR = "#dd4528", "#2b6cb0"
 
 
 STATS_README = """# Olano adoption numbers
@@ -63,8 +67,7 @@ Written once a day by `.github/workflows/stats.yml` on `main`
 - `latest.json`: the newest row.
 - `badges/*.json`: shields.io endpoint badges used by the README on `main`.
   `clones.json` is the running total of clone events in `traffic.csv`.
-- `charts/traffic.svg` and `charts/traffic-dark.svg`: cumulative clones and
-  page views since the first day recorded in `traffic.csv`.
+- `charts/traffic.svg`: cumulative clones and page views since the first day recorded in `traffic.csv`.
 """
 
 
@@ -253,175 +256,146 @@ def cumulative_series(days: list[dict[str, object]], key: str) -> list[tuple[str
     return series
 
 
-def _nice_ceiling(value: int) -> int:
-    if value <= 0:
-        return 1
-    magnitude = 10 ** (len(str(value)) - 1)
-    for step in (1, 2, 2.5, 3, 4, 5, 10):
-        ceiling = int(step * magnitude)
-        if ceiling >= value:
-            return max(ceiling, 1)
-    return 10 * magnitude
+def _tick_step(peak: int) -> int:
+    """Largest-first round step that gives the y axis four to eight ticks."""
+    magnitude = 1
+    while True:
+        for factor in (1, 2, 5):
+            if peak / (factor * magnitude) <= 8:
+                return factor * magnitude
+        magnitude *= 10
 
 
-def _xml(text: str) -> str:
-    return (
-        text.replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace('"', "&quot;")
-    )
+def _x_ticks(first: dt.date, last: dt.date) -> list[tuple[dt.date, str]]:
+    """At most seven evenly spaced dates, with their labels."""
+    span = (last - first).days
+    if span == 0:
+        return [(first, first.strftime("%b %d"))]
+    step = next((s for s in (1, 2, 3, 7, 14, 28, 56, 91, 182) if span / s <= 6), 0)
+    step = step or -(-span // 6)
+    label = "%b %d" if span <= 300 else "%b %Y"
+    offsets = range(span % step, span + 1, step)  # the last day is always labeled
+    days = [first + dt.timedelta(days=offset) for offset in offsets]
+    return [(day, day.strftime(label)) for day in days]
 
 
-def _short_date(iso: str) -> str:
-    parsed = dt.date.fromisoformat(iso)
-    return parsed.strftime("%d %b")
+def _smooth_path(points: list[tuple[float, float]]) -> str:
+    """SVG path through every point, curved but never overshooting.
 
-
-def _x_label_indexes(count: int) -> list[int]:
-    if count <= 1:
-        return [0] if count else []
-    target = min(count, 7 if count > 8 else count)
-    indexes = [round(i * (count - 1) / (target - 1)) for i in range(target)]
-    unique: list[int] = []
-    for index in indexes:
-        if not unique or unique[-1] != index:
-            unique.append(index)
-    if len(unique) >= 2 and unique[-1] - unique[-2] == 1 and len(unique) > 2:
-        unique.pop(-2)
-    return unique
-
-
-def render_traffic_chart(
-    days: list[dict[str, object]],
-    *,
-    dark: bool,
-) -> str | None:
-    """Static SVG of cumulative clones and page views, two panels."""
-    clones = cumulative_series(days, "clones")
-    views = cumulative_series(days, "views")
-    if not clones and not views:
-        return None
-
-    dates = [str(day["date"]) for day in days]
-    first = dates[0]
-    last = dates[-1]
-    clones_end = clones[-1][1] if clones else 0
-    views_end = views[-1][1] if views else 0
-
-    if dark:
-        bg, panel_fill, grid, text, muted, border = (
-            "#15151a",
-            "#1c1c22",
-            "#2c2c34",
-            "#f2f2f4",
-            "#9a9aa3",
-            "#2c2c34",
+    Monotone cubic interpolation, so a running total never appears to fall.
+    """
+    path = f"M{points[0][0]:.1f},{points[0][1]:.1f}"
+    if len(points) == 1:
+        return path
+    widths = [b[0] - a[0] for a, b in itertools.pairwise(points)]
+    slopes = [(b[1] - a[1]) / w for a, b, w in zip(points, points[1:], widths, strict=False)]
+    tangents = [slopes[0]]
+    for before, after in itertools.pairwise(slopes):
+        flat = before * after <= 0
+        tangents.append(0.0 if flat else 2 * before * after / (before + after))
+    tangents.append(slopes[-1])
+    for i, width in enumerate(widths):
+        (x0, y0), (x1, y1) = points[i], points[i + 1]
+        third = width / 3
+        path += (
+            f"C{x0 + third:.1f},{y0 + tangents[i] * third:.1f} "
+            f"{x1 - third:.1f},{y1 - tangents[i + 1] * third:.1f} {x1:.1f},{y1:.1f}"
         )
-        views_color = "#7eb6ff"
+    return path
+
+
+def _chart(series: list[tuple[str, int]], top: int, title: str, y_title: str, color: str) -> str:
+    """One chart in the style of the star-history.com chart above it in the README."""
+    left, right, plot_top, plot_bottom = 100, CHART_W - 48, top + 62, top + CHART_H - 76
+    plot_w, plot_h = right - left, plot_bottom - plot_top
+    first, last = (dt.date.fromisoformat(series[i][0]) for i in (0, -1))
+    span = (last - first).days
+    total = series[-1][1]
+    peak = max(total, 1)
+
+    def x_at(day: dt.date) -> float:
+        return left + ((day - first).days / span if span else 0.5) * plot_w
+
+    def y_at(value: int) -> float:
+        return plot_bottom - value / (peak * 1.04) * plot_h
+
+    parts = [
+        f'<text x="{CHART_W / 2:.0f}" y="{top + 36}" font-size="28" '
+        f'text-anchor="middle">{title}</text>'
+    ]
+    step = _tick_step(peak)
+    for value in range(step, peak + 1, step):
+        y = y_at(value)
+        parts.append(f'<path d="M{left - 6},{y:.1f}H{left}" stroke="{INK}" stroke-width="2"/>')
+        parts.append(
+            f'<text x="{left - 12}" y="{y + 7:.1f}" text-anchor="end">{compact(value)}</text>'
+        )
+    for day, label in _x_ticks(first, last):
+        x = x_at(day)
+        parts.append(f'<path d="M{x:.1f},{plot_bottom}v6" stroke="{INK}" stroke-width="2"/>')
+        parts.append(
+            f'<text x="{x:.1f}" y="{plot_bottom + 28}" text-anchor="middle">{label}</text>'
+        )
+    middle = (plot_top + plot_bottom) / 2
+    parts += [
+        f'<text transform="translate(30,{middle:.0f}) rotate(-90)" '
+        f'text-anchor="middle">{y_title}</text>',
+        f'<text x="{left + plot_w / 2:.0f}" y="{plot_bottom + 58}" text-anchor="middle">Date</text>',
+        f'<path d="M{left},{plot_top}V{plot_bottom}H{right}" fill="none" stroke="{INK}" '
+        f'stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    ]
+    points = [(x_at(dt.date.fromisoformat(date)), y_at(value)) for date, value in series]
+    if len(points) == 1:
+        parts.append(
+            f'<circle cx="{points[0][0]:.1f}" cy="{points[0][1]:.1f}" r="4" fill="{color}"/>'
+        )
     else:
-        bg, panel_fill, grid, text, muted, border = (
-            "#ffffff",
-            "#f7f7f8",
-            "#e6e6ea",
-            "#15151a",
-            "#5c5c66",
-            "#e6e6ea",
+        parts.append(
+            f'<path d="{_smooth_path(points)}" fill="none" stroke="{color}" stroke-width="3.5" '
+            f'stroke-linecap="round" stroke-linejoin="round"/>'
         )
-        views_color = "#2b6cb0"
-    clones_color = "#ff6a3d"
+    legend = f"olano-ai/olano: {total:,} total"
+    parts += [
+        f'<rect x="{left + 10}" y="{plot_top + 4}" width="{54 + 7.4 * len(legend):.0f}" '
+        f'height="38" rx="6" fill="{PAPER}" stroke="{INK}" stroke-width="2"/>',
+        f'<rect x="{left + 22}" y="{plot_top + 18}" width="10" height="10" rx="2" fill="{color}"/>',
+        f'<text x="{left + 42}" y="{plot_top + 30}">{legend}</text>',
+    ]
+    return "\n  ".join(parts)
 
-    width, height = 880, 492
-    left, right = 68, 28
-    plot_w = width - left - right
-    panel_top = (96, 286)
-    panel_h = 128
-    n = max(len(dates), 1)
 
-    def x_at(index: int) -> float:
-        if n == 1:
-            return left + plot_w / 2
-        return left + (index / (n - 1)) * plot_w
+def render_traffic_chart(days: list[dict[str, object]]) -> str | None:
+    """Static SVG: cumulative clones above cumulative page views.
 
-    date_index = {date: i for i, date in enumerate(dates)}
-
-    def panel(
-        series: list[tuple[str, int]],
-        top: float,
-        title: str,
-        color: str,
-        end_value: int,
-    ) -> str:
-        peak = max((value for _, value in series), default=1)
-        ceiling = _nice_ceiling(peak)
-        if peak / ceiling > 0.92:
-            ceiling = _nice_ceiling(int(peak * 1.2) + 1)
-        parts = [
-            f'<rect x="{left - 16}" y="{top - 36}" width="{plot_w + 32}" '
-            f'height="{panel_h + 52}" rx="10" fill="{panel_fill}" stroke="{border}"/>',
-            f'<text x="{left}" y="{top - 14}" fill="{text}" font-size="13" '
-            f'font-weight="600">{_xml(title)}</text>',
-            f'<text x="{left + plot_w}" y="{top - 14}" fill="{muted}" font-size="12" '
-            f'text-anchor="end">{_xml(compact(end_value))} total</text>',
-        ]
-        for tick in range(5):
-            value = round(ceiling * tick / 4)
-            y = top + panel_h - (value / ceiling) * panel_h
-            parts.append(
-                f'<line x1="{left}" y1="{y:.1f}" x2="{left + plot_w}" y2="{y:.1f}" '
-                f'stroke="{grid}" stroke-width="1"/>'
-            )
-            parts.append(
-                f'<text x="{left - 8}" y="{y + 4:.1f}" fill="{muted}" font-size="11" '
-                f'text-anchor="end">{_xml(compact(value) if value >= 1000 else str(value))}</text>'
-            )
-        if series:
-            points = []
-            for date, value in series:
-                x = x_at(date_index[date])
-                y = top + panel_h - (value / ceiling) * panel_h
-                points.append((x, y))
-            line = " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
-            area = (
-                f"{points[0][0]:.1f},{top + panel_h:.1f} "
-                + line
-                + f" {points[-1][0]:.1f},{top + panel_h:.1f}"
-            )
-            parts.append(f'<polygon points="{area}" fill="{color}" fill-opacity="0.16"/>')
-            parts.append(
-                f'<polyline points="{line}" fill="none" stroke="{color}" '
-                f'stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'
-            )
-            for x, y in points:
-                parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.6" fill="{color}"/>')
-        return "\n  ".join(parts)
-
-    labels = []
-    for index in _x_label_indexes(len(dates)):
-        x = x_at(index)
-        labels.append(
-            f'<text x="{x:.1f}" y="{panel_top[1] + panel_h + 28}" fill="{muted}" '
-            f'font-size="11" text-anchor="middle">{_xml(_short_date(dates[index]))}</text>'
+    Each has its own y axis, because the two totals differ several-fold.
+    """
+    charts = [
+        (series, title, y_title, color)
+        for series, title, y_title, color in (
+            (cumulative_series(days, "clones"), "Clones", "Total clones", CLONES_COLOR),
+            (cumulative_series(days, "views"), "Page Views", "Total page views", VIEWS_COLOR),
         )
-
-    subtitle = (
-        f"Running totals since {_short_date(first)} {first[:4]}, the first recorded day. "
-        f"Through {_short_date(last)} {last[:4]}."
+        if series
+    ]
+    if not charts:
+        return None
+    height = CHART_H * len(charts)
+    summary = "; ".join(
+        f"{title}: {series[-1][1]:,} from {series[0][0]} to {series[-1][0]}"
+        for series, title, _, _ in charts
     )
-    note = (
-        "Clone events and page views recorded by GitHub for olano-ai/olano. "
-        "These are not unique people."
+    body = "\n  ".join(
+        _chart(series, i * CHART_H, title, y_title, color)
+        for i, (series, title, y_title, color) in enumerate(charts)
     )
+    # An SVG shown through <img> cannot load a font by URL, so it carries its own.
+    font = base64.b64encode(CHART_FONT.read_bytes()).decode()
     return f"""<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="Cumulative clones and page views since {first}">
-  <rect width="{width}" height="{height}" rx="12" fill="{bg}" stroke="{border}"/>
-  <text x="{left - 12}" y="32" fill="{text}" font-size="18" font-weight="700" font-family="Segoe UI, Helvetica, Arial, sans-serif">Clones and page views</text>
-  <text x="{left - 12}" y="54" fill="{muted}" font-size="12" font-family="Segoe UI, Helvetica, Arial, sans-serif">{_xml(subtitle)}</text>
-  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  {panel(clones, panel_top[0], "Cumulative clones", clones_color, clones_end)}
-  {panel(views, panel_top[1], "Cumulative page views", views_color, views_end)}
-  {"".join(labels)}
-  <text x="{left - 12}" y="{height - 16}" fill="{muted}" font-size="11">{_xml(note)}</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="{CHART_W}" height="{height}" viewBox="0 0 {CHART_W} {height}" role="img" aria-label="Running totals for olano-ai/olano. {summary}">
+  <style>@font-face{{font-family:"Patrick Hand";src:url(data:font/woff2;base64,{font}) format("woff2")}}</style>
+  <rect width="{CHART_W}" height="{height}" fill="{PAPER}"/>
+  <g font-family="'Patrick Hand', 'Comic Sans MS', cursive" font-size="21" fill="{INK}">
+  {body}
   </g>
 </svg>
 """
@@ -443,14 +417,15 @@ def publish_traffic_outputs(out: Path) -> None:
         color="ff6a3d",
         label_color="15151a",
     )
-    light = render_traffic_chart(days, dark=False)
-    dark = render_traffic_chart(days, dark=True)
-    if light is None or dark is None:
+    chart = render_traffic_chart(days)
+    if chart is None:
         return
-    charts = out / "charts"
-    charts.mkdir(parents=True, exist_ok=True)
-    (out / CHART_LIGHT).write_text(light)
-    (out / CHART_DARK).write_text(dark)
+    path = out / CHART
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(chart)
+    for stale in path.parent.glob("*.svg"):
+        if stale != path:
+            stale.unlink()  # a chart this script no longer writes
 
 
 def main() -> int:

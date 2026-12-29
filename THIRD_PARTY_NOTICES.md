@@ -119,6 +119,12 @@ records the upstream builds and checksums.
 
 ## Fonts
 
+### Font used by the README traffic chart (SIL Open Font License 1.1)
+
+`.github/scripts/fonts/PatrickHand-latin.woff2` is the Latin subset of Patrick
+Hand, Copyright (c) 2010-2012 Patrick Wagesreiter. Its licence text sits beside
+it as `PatrickHand-OFL.txt`.
+
 ### Fonts bundled with the canvas-design skill (SIL Open Font License 1.1)
 
 `olano/skills/built_in/canvas-design/canvas-fonts/` bundles these families
