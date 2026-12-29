@@ -10,6 +10,7 @@
 [![Release](https://img.shields.io/github/v/release/olano-ai/olano?logo=github&color=ff6a3d&labelColor=15151a)](https://github.com/olano-ai/olano/releases)
 [![GitHub stars](https://img.shields.io/github/stars/olano-ai/olano?style=flat&logo=github&color=ff6a3d&labelColor=15151a)](https://github.com/olano-ai/olano/stargazers)
 [![Forks](https://img.shields.io/github/forks/olano-ai/olano?style=flat&logo=github&color=ff6a3d&labelColor=15151a)](https://github.com/olano-ai/olano/forks)
+[![Clones](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Folano-ai%2Folano%2Fstats%2Fbadges%2Fclones.json&logo=github)](https://github.com/olano-ai/olano/tree/stats)
 [![Contributors](https://img.shields.io/github/contributors/olano-ai/olano?color=ff6a3d&labelColor=15151a)](https://github.com/olano-ai/olano/graphs/contributors)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-ff6a3d?logo=python&logoColor=white&labelColor=15151a)](pyproject.toml)
 [![Docs](https://img.shields.io/badge/docs-docs.olano.ai-ff6a3d?labelColor=15151a)](https://docs.olano.ai)
@@ -487,6 +488,20 @@ deepagents dependency is pinned to an exact release.
 
 Daily counts of stars and forks are recorded on the
 [`stats` branch](https://github.com/olano-ai/olano/tree/stats) (`history.csv`).
+
+### Clones and page views
+
+The chart shows running totals of clone events and page views for
+olano-ai/olano. History starts on the first recorded day in
+[`traffic.csv`](https://github.com/olano-ai/olano/blob/stats/traffic.csv).
+GitHub counts full clones, including automation such as CI, and keeps only 14
+days of this traffic, so the `stats` branch is the long-term record. The clones
+badge is the same running total of clone events.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/olano-ai/olano/stats/charts/traffic-dark.svg">
+  <img src="https://raw.githubusercontent.com/olano-ai/olano/stats/charts/traffic.svg" alt="Cumulative clones and page views for olano-ai/olano since the first recorded day">
+</picture>
 
 <div align="center">
 

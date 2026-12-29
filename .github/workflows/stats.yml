@@ -2,12 +2,12 @@ name: Repository stats
 
 # Once a day, records stars, forks, release downloads and (with STATS_TOKEN)
 # views and clones on the `stats` branch, and refreshes the shields.io endpoint
-# badge there.
+# badges and the cumulative traffic chart there.
 # The numbers are written by .github/scripts/collect_stats.py; its docstring
 # lists the files.
 #
-# Why a branch and not an artifact: the README badges need a stable public
-# URL (raw.githubusercontent.com/olano-ai/olano/stats/badges/...), and the
+# Why a branch and not an artifact: the README badges and chart need a stable
+# public URL (raw.githubusercontent.com/olano-ai/olano/stats/...), and the
 # history is meant to outlive Actions' artifact retention. The branch holds
 # only data files with no history shared with `main`, so it never shows up in
 # a pull request, and the `main` ruleset does not cover it. Pushes made with
@@ -18,7 +18,9 @@ name: Repository stats
 # GITHUB_TOKEN cannot. To record them, add a fine-grained personal access token
 # as the repository secret STATS_TOKEN, scoped to olano-ai/olano with
 # "Administration: Read-only". Without it those two columns are skipped and
-# everything else still runs.
+# everything else still runs. The clones badge and traffic chart are rebuilt
+# from the traffic.csv already stored, so a missing token or a failed fetch
+# never wipes the recorded history.
 
 on:
   schedule:
