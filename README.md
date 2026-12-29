@@ -11,3 +11,6 @@ Written once a day by `.github/workflows/stats.yml` on `main`
   secret.
 - `latest.json`: the newest row.
 - `badges/*.json`: shields.io endpoint badges used by the README on `main`.
+  `clones.json` is the running total of clone events in `traffic.csv`.
+- `charts/traffic.svg` and `charts/traffic-dark.svg`: cumulative clones and
+  page views since the first day recorded in `traffic.csv`.

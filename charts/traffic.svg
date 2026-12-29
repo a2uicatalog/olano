@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="492" viewBox="0 0 880 492" role="img" aria-label="Cumulative clones and page views since 2026-12-15">
+  <rect width="880" height="492" rx="12" fill="#ffffff" stroke="#e6e6ea"/>
+  <text x="56" y="32" fill="#15151a" font-size="18" font-weight="700" font-family="Segoe UI, Helvetica, Arial, sans-serif">Clones and page views</text>
+  <text x="56" y="54" fill="#5c5c66" font-size="12" font-family="Segoe UI, Helvetica, Arial, sans-serif">Running totals since 15 Dec 2026, the first recorded day. Through 28 Dec 2026.</text>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect x="52" y="60" width="816" height="180" rx="10" fill="#f7f7f8" stroke="#e6e6ea"/>
+  <text x="68" y="82" fill="#15151a" font-size="13" font-weight="600">Cumulative clones</text>
+  <text x="852" y="82" fill="#5c5c66" font-size="12" text-anchor="end">1.5k total</text>
+  <line x1="68" y1="224.0" x2="852" y2="224.0" stroke="#e6e6ea" stroke-width="1"/>
+  <text x="60" y="228.0" fill="#5c5c66" font-size="11" text-anchor="end">0</text>
+  <line x1="68" y1="192.0" x2="852" y2="192.0" stroke="#e6e6ea" stroke-width="1"/>
+  <text x="60" y="196.0" fill="#5c5c66" font-size="11" text-anchor="end">500</text>
+  <line x1="68" y1="160.0" x2="852" y2="160.0" stroke="#e6e6ea" stroke-width="1"/>
+  <text x="60" y="164.0" fill="#5c5c66" font-size="11" text-anchor="end">1k</text>
+  <line x1="68" y1="128.0" x2="852" y2="128.0" stroke="#e6e6ea" stroke-width="1"/>
+  <text x="60" y="132.0" fill="#5c5c66" font-size="11" text-anchor="end">1.5k</text>
+  <line x1="68" y1="96.0" x2="852" y2="96.0" stroke="#e6e6ea" stroke-width="1"/>
+  <text x="60" y="100.0" fill="#5c5c66" font-size="11" text-anchor="end">2k</text>
+  <polygon points="68.0,224.0 68.0,214.3 128.3,205.2 188.6,201.3 248.9,196.6 309.2,195.5 369.5,193.8 429.8,182.9 490.2,168.3 550.5,166.5 610.8,144.2 671.1,140.0 731.4,132.4 791.7,128.8 852.0,126.5 852.0,224.0" fill="#ff6a3d" fill-opacity="0.16"/>
+  <polyline points="68.0,214.3 128.3,205.2 188.6,201.3 248.9,196.6 309.2,195.5 369.5,193.8 429.8,182.9 490.2,168.3 550.5,166.5 610.8,144.2 671.1,140.0 731.4,132.4 791.7,128.8 852.0,126.5" fill="none" stroke="#ff6a3d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="68.0" cy="214.3" r="2.6" fill="#ff6a3d"/>
+  <circle cx="128.3" cy="205.2" r="2.6" fill="#ff6a3d"/>
+  <circle cx="188.6" cy="201.3" r="2.6" fill="#ff6a3d"/>
+  <circle cx="248.9" cy="196.6" r="2.6" fill="#ff6a3d"/>
+  <circle cx="309.2" cy="195.5" r="2.6" fill="#ff6a3d"/>
+  <circle cx="369.5" cy="193.8" r="2.6" fill="#ff6a3d"/>
+  <circle cx="429.8" cy="182.9" r="2.6" fill="#ff6a3d"/>
+  <circle cx="490.2" cy="168.3" r="2.6" fill="#ff6a3d"/>
+  <circle cx="550.5" cy="166.5" r="2.6" fill="#ff6a3d"/>
+  <circle cx="610.8" cy="144.2" r="2.6" fill="#ff6a3d"/>
+  <circle cx="671.1" cy="140.0" r="2.6" fill="#ff6a3d"/>
+  <circle cx="731.4" cy="132.4" r="2.6" fill="#ff6a3d"/>
+  <circle cx="791.7" cy="128.8" r="2.6" fill="#ff6a3d"/>
+  <circle cx="852.0" cy="126.5" r="2.6" fill="#ff6a3d"/>
+  <rect x="52" y="250" width="816" height="180" rx="10" fill="#f7f7f8" stroke="#e6e6ea"/>
+  <text x="68" y="272" fill="#15151a" font-size="13" font-weight="600">Cumulative page views</text>
+  <text x="852" y="272" fill="#5c5c66" font-size="12" text-anchor="end">248 total</text>
+  <line x1="68" y1="414.0" x2="852" y2="414.0" stroke="#e6e6ea" stroke-width="1"/>
+  <text x="60" y="418.0" fill="#5c5c66" font-size="11" text-anchor="end">0</text>
+  <line x1="68" y1="382.0" x2="852" y2="382.0" stroke="#e6e6ea" stroke-width="1"/>
+  <text x="60" y="386.0" fill="#5c5c66" font-size="11" text-anchor="end">75</text>
+  <line x1="68" y1="350.0" x2="852" y2="350.0" stroke="#e6e6ea" stroke-width="1"/>
+  <text x="60" y="354.0" fill="#5c5c66" font-size="11" text-anchor="end">150</text>
+  <line x1="68" y1="318.0" x2="852" y2="318.0" stroke="#e6e6ea" stroke-width="1"/>
+  <text x="60" y="322.0" fill="#5c5c66" font-size="11" text-anchor="end">225</text>
+  <line x1="68" y1="286.0" x2="852" y2="286.0" stroke="#e6e6ea" stroke-width="1"/>
+  <text x="60" y="290.0" fill="#5c5c66" font-size="11" text-anchor="end">300</text>
+  <polygon points="68.0,414.0 68.0,413.1 128.3,410.2 188.6,407.2 248.9,404.6 309.2,401.2 369.5,373.5 429.8,364.9 490.2,363.7 550.5,361.1 610.8,348.7 671.1,338.1 731.4,327.0 791.7,316.3 852.0,308.2 852.0,414.0" fill="#2b6cb0" fill-opacity="0.16"/>
+  <polyline points="68.0,413.1 128.3,410.2 188.6,407.2 248.9,404.6 309.2,401.2 369.5,373.5 429.8,364.9 490.2,363.7 550.5,361.1 610.8,348.7 671.1,338.1 731.4,327.0 791.7,316.3 852.0,308.2" fill="none" stroke="#2b6cb0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="68.0" cy="413.1" r="2.6" fill="#2b6cb0"/>
+  <circle cx="128.3" cy="410.2" r="2.6" fill="#2b6cb0"/>
+  <circle cx="188.6" cy="407.2" r="2.6" fill="#2b6cb0"/>
+  <circle cx="248.9" cy="404.6" r="2.6" fill="#2b6cb0"/>
+  <circle cx="309.2" cy="401.2" r="2.6" fill="#2b6cb0"/>
+  <circle cx="369.5" cy="373.5" r="2.6" fill="#2b6cb0"/>
+  <circle cx="429.8" cy="364.9" r="2.6" fill="#2b6cb0"/>
+  <circle cx="490.2" cy="363.7" r="2.6" fill="#2b6cb0"/>
+  <circle cx="550.5" cy="361.1" r="2.6" fill="#2b6cb0"/>
+  <circle cx="610.8" cy="348.7" r="2.6" fill="#2b6cb0"/>
+  <circle cx="671.1" cy="338.1" r="2.6" fill="#2b6cb0"/>
+  <circle cx="731.4" cy="327.0" r="2.6" fill="#2b6cb0"/>
+  <circle cx="791.7" cy="316.3" r="2.6" fill="#2b6cb0"/>
+  <circle cx="852.0" cy="308.2" r="2.6" fill="#2b6cb0"/>
+  <text x="68.0" y="442" fill="#5c5c66" font-size="11" text-anchor="middle">15 Dec</text><text x="188.6" y="442" fill="#5c5c66" font-size="11" text-anchor="middle">17 Dec</text><text x="309.2" y="442" fill="#5c5c66" font-size="11" text-anchor="middle">19 Dec</text><text x="429.8" y="442" fill="#5c5c66" font-size="11" text-anchor="middle">21 Dec</text><text x="610.8" y="442" fill="#5c5c66" font-size="11" text-anchor="middle">24 Dec</text><text x="731.4" y="442" fill="#5c5c66" font-size="11" text-anchor="middle">26 Dec</text><text x="852.0" y="442" fill="#5c5c66" font-size="11" text-anchor="middle">28 Dec</text>
+  <text x="56" y="476" fill="#5c5c66" font-size="11">Clone events and page views recorded by GitHub for olano-ai/olano. These are not unique people.</text>
+  </g>
+</svg>
