@@ -489,16 +489,16 @@ deepagents dependency is pinned to an exact release.
 Daily counts of stars and forks are recorded on the
 [`stats` branch](https://github.com/olano-ai/olano/tree/stats) (`history.csv`).
 
-### Clones and page views
+### Clones
 
-The charts show running totals of clone events and page views for
-olano-ai/olano. History starts on the first recorded day in
+The chart shows the running total of clone events for olano-ai/olano. History
+starts on the first recorded day in
 [`traffic.csv`](https://github.com/olano-ai/olano/blob/stats/traffic.csv).
 GitHub counts full clones, including automation such as CI, and keeps only 14
 days of this traffic, so the `stats` branch is the long-term record. The clones
 badge is the same running total of clone events.
 
-<img src="https://raw.githubusercontent.com/olano-ai/olano/stats/charts/traffic.svg" alt="Cumulative clones and page views for olano-ai/olano since the first recorded day">
+<img src="https://raw.githubusercontent.com/olano-ai/olano/stats/charts/traffic.svg" alt="Cumulative clones for olano-ai/olano since the first recorded day">
 
 <div align="center">
 

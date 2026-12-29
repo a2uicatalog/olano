@@ -121,10 +121,9 @@ def test_publish_writes_clones_badge_and_cumulative_charts(tmp_path: Path) -> No
 
     svg = (tmp_path / "charts" / "traffic.svg").read_text()
     ElementTree.fromstring(svg)
-    assert "Clones: 355 from 2026-12-15 to 2026-12-17" in svg
-    assert "Page Views: 16 from 2026-12-15 to 2026-12-17" in svg
+    assert "olano-ai/olano: 355 from 2026-12-15 to 2026-12-17" in svg
     assert ">olano-ai/olano: 355 total<" in svg
-    assert ">olano-ai/olano: 16 total<" in svg
+    assert "views" not in _without_font(svg).lower()
     assert ">Dec 15<" in svg and ">Dec 17<" in svg
     assert "116" not in _without_font(svg)  # summed unique cloners
     assert "data:font/woff2;base64," in svg  # an <img> SVG cannot fetch a font
@@ -208,7 +207,7 @@ def test_missing_stats_token_still_publishes_from_stored_traffic(
     assert badge["label"] == "clones"
     assert badge["message"] == "355"
     assert (tmp_path / "charts" / "traffic.svg").exists()
-    assert "Clones: 355" in (tmp_path / "charts" / "traffic.svg").read_text()
+    assert "olano-ai/olano: 355 from" in (tmp_path / "charts" / "traffic.svg").read_text()
 
 
 def test_failed_traffic_fetch_keeps_csv_and_still_publishes(
@@ -234,7 +233,7 @@ def test_failed_traffic_fetch_keeps_csv_and_still_publishes(
     badge = json.loads((tmp_path / "badges" / "clones.json").read_text())
     assert badge["message"] == "355"
     chart = (tmp_path / "charts" / "traffic.svg").read_text()
-    assert "Clones: 355 from 2026-12-15" in chart
+    assert "olano-ai/olano: 355 from 2026-12-15" in chart
 
 
 def test_stale_badge_cleanup_keeps_clones_json(

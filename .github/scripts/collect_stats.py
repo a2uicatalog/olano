@@ -16,7 +16,7 @@ script writes it down:
   badges/stars.json    shields.io endpoint badge: stars across the repositories
   badges/clones.json   shields.io endpoint badge: clone events of olano-ai/olano
                        recorded in traffic.csv since its first day
-  charts/traffic.svg   cumulative clones and page views, drawn to match the
+  charts/traffic.svg   cumulative clones, drawn to match the
                        star-history.com chart the README shows above it
 
 Container image downloads are deliberately not recorded: the managed fleet's
@@ -50,7 +50,7 @@ CHART = "charts/traffic.svg"
 CHART_FONT = Path(__file__).parent / "fonts" / "PatrickHand-latin.woff2"  # OFL, licence beside it
 CHART_W, CHART_H = 800, 533  # the size of the star-history.com chart
 PAPER, INK = "#ffffff", "#15151a"
-CLONES_COLOR, VIEWS_COLOR = "#dd4528", "#2b6cb0"
+CLONES_COLOR = "#dd4528"
 
 
 STATS_README = """# Olano adoption numbers
@@ -67,7 +67,7 @@ Written once a day by `.github/workflows/stats.yml` on `main`
 - `latest.json`: the newest row.
 - `badges/*.json`: shields.io endpoint badges used by the README on `main`.
   `clones.json` is the running total of clone events in `traffic.csv`.
-- `charts/traffic.svg`: cumulative clones and page views since the first day recorded in `traffic.csv`.
+- `charts/traffic.svg`: cumulative clones since the first day recorded in `traffic.csv`.
 """
 
 
@@ -304,9 +304,9 @@ def _smooth_path(points: list[tuple[float, float]]) -> str:
     return path
 
 
-def _chart(series: list[tuple[str, int]], top: int, title: str, y_title: str, color: str) -> str:
+def _chart_body(series: list[tuple[str, int]]) -> str:
     """One chart in the style of the star-history.com chart above it in the README."""
-    left, right, plot_top, plot_bottom = 100, CHART_W - 48, top + 62, top + CHART_H - 76
+    left, right, plot_top, plot_bottom = 100, CHART_W - 48, 62, CHART_H - 76
     plot_w, plot_h = right - left, plot_bottom - plot_top
     first, last = (dt.date.fromisoformat(series[i][0]) for i in (0, -1))
     span = (last - first).days
@@ -320,8 +320,7 @@ def _chart(series: list[tuple[str, int]], top: int, title: str, y_title: str, co
         return plot_bottom - value / (peak * 1.04) * plot_h
 
     parts = [
-        f'<text x="{CHART_W / 2:.0f}" y="{top + 36}" font-size="28" '
-        f'text-anchor="middle">{title}</text>'
+        f'<text x="{CHART_W / 2:.0f}" y="36" font-size="28" text-anchor="middle">Clones</text>'
     ]
     step = _tick_step(peak)
     for value in range(step, peak + 1, step):
@@ -339,7 +338,7 @@ def _chart(series: list[tuple[str, int]], top: int, title: str, y_title: str, co
     middle = (plot_top + plot_bottom) / 2
     parts += [
         f'<text transform="translate(30,{middle:.0f}) rotate(-90)" '
-        f'text-anchor="middle">{y_title}</text>',
+        f'text-anchor="middle">Total clones</text>',
         f'<text x="{left + plot_w / 2:.0f}" y="{plot_bottom + 58}" text-anchor="middle">Date</text>',
         f'<path d="M{left},{plot_top}V{plot_bottom}H{right}" fill="none" stroke="{INK}" '
         f'stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -347,55 +346,37 @@ def _chart(series: list[tuple[str, int]], top: int, title: str, y_title: str, co
     points = [(x_at(dt.date.fromisoformat(date)), y_at(value)) for date, value in series]
     if len(points) == 1:
         parts.append(
-            f'<circle cx="{points[0][0]:.1f}" cy="{points[0][1]:.1f}" r="4" fill="{color}"/>'
+            f'<circle cx="{points[0][0]:.1f}" cy="{points[0][1]:.1f}" r="4" fill="{CLONES_COLOR}"/>'
         )
     else:
         parts.append(
-            f'<path d="{_smooth_path(points)}" fill="none" stroke="{color}" stroke-width="3.5" '
+            f'<path d="{_smooth_path(points)}" fill="none" stroke="{CLONES_COLOR}" stroke-width="3.5" '
             f'stroke-linecap="round" stroke-linejoin="round"/>'
         )
     legend = f"olano-ai/olano: {total:,} total"
     parts += [
         f'<rect x="{left + 10}" y="{plot_top + 4}" width="{54 + 7.4 * len(legend):.0f}" '
         f'height="38" rx="6" fill="{PAPER}" stroke="{INK}" stroke-width="2"/>',
-        f'<rect x="{left + 22}" y="{plot_top + 18}" width="10" height="10" rx="2" fill="{color}"/>',
+        f'<rect x="{left + 22}" y="{plot_top + 18}" width="10" height="10" rx="2" fill="{CLONES_COLOR}"/>',
         f'<text x="{left + 42}" y="{plot_top + 30}">{legend}</text>',
     ]
     return "\n  ".join(parts)
 
 
-def render_traffic_chart(days: list[dict[str, object]]) -> str | None:
-    """Static SVG: cumulative clones above cumulative page views.
-
-    Each has its own y axis, because the two totals differ several-fold.
-    """
-    charts = [
-        (series, title, y_title, color)
-        for series, title, y_title, color in (
-            (cumulative_series(days, "clones"), "Clones", "Total clones", CLONES_COLOR),
-            (cumulative_series(days, "views"), "Page Views", "Total page views", VIEWS_COLOR),
-        )
-        if series
-    ]
-    if not charts:
+def render_clones_chart(days: list[dict[str, object]]) -> str | None:
+    """Static SVG of the running total of clones."""
+    series = cumulative_series(days, "clones")
+    if not series:
         return None
-    height = CHART_H * len(charts)
-    summary = "; ".join(
-        f"{title}: {series[-1][1]:,} from {series[0][0]} to {series[-1][0]}"
-        for series, title, _, _ in charts
-    )
-    body = "\n  ".join(
-        _chart(series, i * CHART_H, title, y_title, color)
-        for i, (series, title, y_title, color) in enumerate(charts)
-    )
+    summary = f"{series[-1][1]:,} from {series[0][0]} to {series[-1][0]}"
     # An SVG shown through <img> cannot load a font by URL, so it carries its own.
     font = base64.b64encode(CHART_FONT.read_bytes()).decode()
     return f"""<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="{CHART_W}" height="{height}" viewBox="0 0 {CHART_W} {height}" role="img" aria-label="Running totals for olano-ai/olano. {summary}">
+<svg xmlns="http://www.w3.org/2000/svg" width="{CHART_W}" height="{CHART_H}" viewBox="0 0 {CHART_W} {CHART_H}" role="img" aria-label="Total clones of olano-ai/olano: {summary}">
   <style>@font-face{{font-family:"Patrick Hand";src:url(data:font/woff2;base64,{font}) format("woff2")}}</style>
-  <rect width="{CHART_W}" height="{height}" fill="{PAPER}"/>
+  <rect width="{CHART_W}" height="{CHART_H}" fill="{PAPER}"/>
   <g font-family="'Patrick Hand', 'Comic Sans MS', cursive" font-size="21" fill="{INK}">
-  {body}
+  {_chart_body(series)}
   </g>
 </svg>
 """
@@ -417,7 +398,7 @@ def publish_traffic_outputs(out: Path) -> None:
         color="ff6a3d",
         label_color="15151a",
     )
-    chart = render_traffic_chart(days)
+    chart = render_clones_chart(days)
     if chart is None:
         return
     path = out / CHART
