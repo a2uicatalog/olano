@@ -13,3 +13,6 @@ Written once a day by `.github/workflows/stats.yml` on `main`
 - `badges/*.json`: shields.io endpoint badges used by the README on `main`.
   `clones.json` is the running total of clone events in `traffic.csv`.
 - `charts/traffic.svg`: cumulative clones since the first day recorded in `traffic.csv`.
+- `mcp-singapore/`, `mcp-douyin/`: the same `traffic.csv`, clones badge and
+  clones chart for those repositories, used by their READMEs. STATS_TOKEN must
+  cover them too.

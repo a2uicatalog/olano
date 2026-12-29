@@ -32,7 +32,7 @@
   <text x="426" y="515" text-anchor="middle">Date</text>
   <path d="M100,62V457H752" fill="none" stroke="#15151a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M100.0,419.1C116.7,407.4 133.4,391.1 150.2,384.0C166.9,376.8 183.6,374.1 200.3,368.5C217.0,363.0 233.7,352.7 250.5,350.3C267.2,347.9 283.9,347.6 300.6,345.8C317.3,344.1 334.1,343.1 350.8,339.4C367.5,335.6 384.2,313.2 400.9,297.0C417.6,280.8 434.4,244.1 451.1,239.9C467.8,235.8 484.5,237.3 501.2,233.0C517.9,228.6 534.7,155.4 551.4,146.2C568.1,137.0 584.8,136.8 601.5,129.8C618.3,122.7 635.0,106.4 651.7,100.1C668.4,93.8 685.1,89.8 701.8,86.2C718.6,82.5 735.3,80.2 752.0,77.2" fill="none" stroke="#dd4528" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="110" y="66" width="254" height="38" rx="6" fill="#ffffff" stroke="#15151a" stroke-width="2"/>
+  <rect x="110" y="66" width="262" height="38" rx="6" fill="#ffffff" stroke="#15151a" stroke-width="2"/>
   <rect x="122" y="80" width="10" height="10" rx="2" fill="#dd4528"/>
   <text x="142" y="92">olano-ai/olano: 1,524 total</text>
   </g>
